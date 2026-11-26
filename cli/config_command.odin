@@ -1,26 +1,21 @@
 package cli
 
 import "core:fmt"
-import "core:log"
 import "core:strings"
 import "project:ext/colors"
-import "project:lib"
+import "project:lib/errors"
 
-config_run :: proc(opts: Config_Options) -> Cli_Error {
+config_run :: proc(opts: Config_Options) -> ^errors.RT_Error {
 	editor_defined := len(opts.editor) > 0
 	edited: bool
 
 	if opts.no_editor && editor_defined {
-		return lib.General_RT_Error{"specifying both `no-editor` and `editor` does not make sense"}
+		return errors.new_error("specifying both `no-editor` and `editor` does not make sense")
 	}
 
 	config_dir := get_config_dir() or_return
 	config, c_err := load_config(config_dir, context.temp_allocator)
-	if c_err != nil {
-		msg := fmt.tprintf("loading config: %v", c_err)
-		log.error(msg)
-		return lib.General_RT_Error{msg}
-	}
+	if c_err != nil do return errors.add_context(c_err,"loading config")
 
 	switch {
 	case opts.no_editor:
@@ -33,7 +28,7 @@ config_run :: proc(opts: Config_Options) -> Cli_Error {
 	case opts.show:
 	// NOOP, but treat it as an operation to allow show without any other operation.
 	case:
-		return lib.General_RT_Error{"no config operation specified"}
+		return errors.new_error("no config operation specified")
 	}
 
 	if opts.show {
@@ -43,11 +38,7 @@ config_run :: proc(opts: Config_Options) -> Cli_Error {
 
 	if edited {
 		s_err := save_config(&config, config_dir)
-		if s_err != nil {
-			msg := fmt.tprintf("saving config: %v", s_err)
-			log.error(msg)
-			return lib.General_RT_Error{msg}
-		}
+		if s_err != nil do return errors.add_context(s_err, "saving config")
 	}
 
 	fmt.printfln("\n%s: operation finished successfully", colors.green("Success", context.temp_allocator))

@@ -28,8 +28,8 @@ t_credits_cmd_requires_files_parameter :: proc(t: ^testing.T) {
 	res_err := credits_run(opts)
 
 	context.logger = orig_logger
-	err := res_err.(lib.General_RT_Error) // fails on error
-	testing.expect(t, strings.contains(err.error, "At least one"), "error text doesn't match")
+	testing.expect(t, res_err != nil, "should return error but got nil")
+	testing.expect(t, strings.contains(res_err.error, "at least one"), "error text doesn't match")
 }
 
 @(test)

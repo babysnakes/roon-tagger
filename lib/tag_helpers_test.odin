@@ -9,6 +9,7 @@ import "core:slice"
 import "core:strings"
 import "core:testing"
 import "metaflac"
+import "project:lib/errors"
 
 @(test)
 t_successfully_split_multi_value :: proc(t: ^testing.T) {
@@ -26,8 +27,7 @@ t_successfully_split_multi_value :: proc(t: ^testing.T) {
 t_tags_add_credit_adds_correct_credit_on_empty_personnel :: proc(t: ^testing.T) {
 	meta := metaflac.get_sample_small_metadata()
 	defer metaflac.release_metadata(meta)
-	err := tags_add_credit("John Coltrane", "Saxophone", meta)
-	ensure(err == nil)
+	tags_add_credit("John Coltrane", "Saxophone", meta)
 	vc := metaflac.vorbis_comment(meta)
 	testing.expect_value(t, len(vc.comments[TAG_PERSONNEL]), 1)
 	testing.expect_value(t, vc.comments[TAG_PERSONNEL][0], "John Coltrane - Saxophone")
@@ -37,12 +37,9 @@ t_tags_add_credit_adds_correct_credit_on_empty_personnel :: proc(t: ^testing.T) 
 t_tags_add_credit_adds_correct_credit_when_not_exists :: proc(t: ^testing.T) {
 	meta := metaflac.get_sample_small_metadata()
 	defer metaflac.release_metadata(meta)
-	err := tags_add_credit("Archie Shepp", "Saxophone", meta)
-	ensure(err == nil)
-	err = tags_add_credit("Dave Holland", "Bass", meta)
-	ensure(err == nil)
-	err = tags_add_credit("John Coltrane", "Saxophone", meta)
-	ensure(err == nil)
+	tags_add_credit("Archie Shepp", "Saxophone", meta)
+	tags_add_credit("Dave Holland", "Bass", meta)
+	tags_add_credit("John Coltrane", "Saxophone", meta)
 	vc := metaflac.vorbis_comment(meta)
 	testing.expect_value(t, len(vc.comments[TAG_PERSONNEL]), 3)
 	testing.expect(t, slice.contains(vc.comments[TAG_PERSONNEL][:], "John Coltrane - Saxophone"))
@@ -52,12 +49,9 @@ t_tags_add_credit_adds_correct_credit_when_not_exists :: proc(t: ^testing.T) {
 t_tags_add_credit_does_not_cause_duplicate_credits :: proc(t: ^testing.T) {
 	meta := metaflac.get_sample_small_metadata()
 	defer metaflac.release_metadata(meta)
-	err := tags_add_credit("Archie Shepp", "Saxophone", meta)
-	ensure(err == nil)
-	err = tags_add_credit("John Coltrane", "Saxophone", meta)
-	ensure(err == nil)
-	err = tags_add_credit("John Coltrane", "Saxophone", meta)
-	ensure(err == nil)
+	tags_add_credit("Archie Shepp", "Saxophone", meta)
+	tags_add_credit("John Coltrane", "Saxophone", meta)
+	tags_add_credit("John Coltrane", "Saxophone", meta)
 	vc := metaflac.vorbis_comment(meta)
 	testing.expect_value(t, len(vc.comments[TAG_PERSONNEL]), 2)
 	testing.expect(t, slice.contains(vc.comments[TAG_PERSONNEL][:], "John Coltrane - Saxophone"))
@@ -67,10 +61,8 @@ t_tags_add_credit_does_not_cause_duplicate_credits :: proc(t: ^testing.T) {
 t_tags_del_credit_deletes_specified_credit :: proc(t: ^testing.T) {
 	meta := metaflac.get_sample_small_metadata()
 	defer metaflac.release_metadata(meta)
-	err := tags_add_credit("Archie Shepp", "Saxophone", meta)
-	ensure(err == nil)
-	err = tags_add_credit("John Coltrane", "Saxophone", meta)
-	ensure(err == nil)
+	tags_add_credit("Archie Shepp", "Saxophone", meta)
+	tags_add_credit("John Coltrane", "Saxophone", meta)
 
 	del_err := tags_del_credit("John Coltrane", "Saxophone", meta)
 
@@ -83,10 +75,8 @@ t_tags_del_credit_deletes_specified_credit :: proc(t: ^testing.T) {
 t_tags_del_credit_errors_on_missing_credit :: proc(t: ^testing.T) {
 	meta := metaflac.get_sample_small_metadata()
 	defer metaflac.release_metadata(meta)
-	err := tags_add_credit("Archie Shepp", "Saxophone", meta)
-	ensure(err == nil)
-	err = tags_add_credit("John Coltrane", "Saxophone", meta)
-	ensure(err == nil)
+	tags_add_credit("Archie Shepp", "Saxophone", meta)
+	tags_add_credit("John Coltrane", "Saxophone", meta)
 	// Odin's test runner fails on every error log so we need to hide it
 	orig_logger := context.logger
 	defer context.logger = orig_logger // just in case something fails
@@ -95,8 +85,8 @@ t_tags_del_credit_errors_on_missing_credit :: proc(t: ^testing.T) {
 	del_err := tags_del_credit("John Coltrane", "Tenor Saxophone", meta)
 	context.logger = orig_logger
 
-	error := del_err.(General_RT_Error) // fails if type doesn't match
-	testing.expect(t, strings.contains(error.error, "matching"), "expected error to contain 'matching'")
+	testing.expect(t, del_err != nil, "expected error, got nil")
+	testing.expect(t, strings.contains(del_err.error, "matching"), "expected error to contain 'matching'")
 	vc := metaflac.vorbis_comment(meta)
 	testing.expect_value(t, len(vc.comments[TAG_PERSONNEL]), 2)
 }
@@ -105,8 +95,7 @@ t_tags_del_credit_errors_on_missing_credit :: proc(t: ^testing.T) {
 t_tags_del_credit_removes_header_if_no_more_credits_left :: proc(t: ^testing.T) {
 	meta := metaflac.get_sample_small_metadata()
 	defer metaflac.release_metadata(meta)
-	err := tags_add_credit("Archie Shepp", "Saxophone", meta)
-	ensure(err == nil)
+	tags_add_credit("Archie Shepp", "Saxophone", meta)
 
 	del_err := tags_del_credit("Archie Shepp", "Saxophone", meta)
 
@@ -122,20 +111,17 @@ t_tags_set_tag_behaves_correctly :: proc(t: ^testing.T) {
 	vc := metaflac.vorbis_comment(meta)
 
 	log.info("testing: uppercase tag names ...")
-	err := tags_set_tag("subject1", "my subject", meta)
-	fmt.ensuref(err == nil, "tags_set_tag error: %v", err)
+	tags_set_tag("subject1", "my subject", meta)
 	testing.expect_value(t, 1, len(vc.comments["SUBJECT1"]))
 	testing.expect_value(t, "my subject", vc.comments["SUBJECT1"][0])
 
 	log.info("testing: trims value ...")
-	err = tags_set_tag("SUBJECT2", "\tmy subject ", meta)
-	fmt.ensuref(err == nil, "tags_set_tag error: %v", err)
+	tags_set_tag("SUBJECT2", "\tmy subject ", meta)
 	testing.expect_value(t, 1, len(vc.comments["SUBJECT2"]))
 	testing.expect_value(t, "my subject", vc.comments["SUBJECT2"][0])
 
 	log.info("testing: replacing values ...")
-	err = tags_set_tag("SUBJECT1", "my other subject", meta)
-	fmt.ensuref(err == nil, "tags_set_tag error: %v", err)
+	tags_set_tag("SUBJECT1", "my other subject", meta)
 	testing.expect_value(t, 1, len(vc.comments["SUBJECT1"]))
 	testing.expect_value(t, "my other subject", vc.comments["SUBJECT1"][0])
 }

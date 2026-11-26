@@ -7,6 +7,7 @@ import "core:mem/virtual"
 import "core:slice"
 import "core:strconv"
 import "core:strings"
+import "errors"
 import "metaflac"
 
 TAG_ARTIST :: "ARTIST"
@@ -34,14 +35,14 @@ split_multi_value :: proc(s: string, sep: string = ";", allocator: mem.Allocator
 }
 
 // Adds a specific `PERSONNEL` credit from the supplied `person` / `credit` if not already exists.
-tags_add_credit :: proc(person, credit: string, meta: ^metaflac.Flac_Metadata) -> Lib_Error {
+tags_add_credit :: proc(person, credit: string, meta: ^metaflac.Flac_Metadata) {
 	allocator := virtual.arena_allocator(&meta.arena)
 	credit_line, cl_err := strings.concatenate({person, " - ", credit}, allocator)
 	if cl_err != .None do fmt.panicf("[Bug]: memory error: %v", cl_err)
 	vc := metaflac.vorbis_comment(meta)
 
 	if credits, ok := &vc.comments[TAG_PERSONNEL]; ok {
-		if slice.contains(credits[:], credit_line) do return nil
+		if slice.contains(credits[:], credit_line) do return
 		append(credits, credit_line)
 	} else {
 		new_credits, c_err := make([dynamic]string, allocator)
@@ -51,11 +52,10 @@ tags_add_credit :: proc(person, credit: string, meta: ^metaflac.Flac_Metadata) -
 	}
 
 	log.debug("Added credit:", credit_line)
-	return nil
 }
 
 // Remove A SPECIFIC `PERSONNEL` credit from the supplied `person` / 'credit`, Errors if doesn't exist.
-tags_del_credit :: proc(person, credit: string, meta: ^metaflac.Flac_Metadata) -> Lib_Error {
+tags_del_credit :: proc(person, credit: string, meta: ^metaflac.Flac_Metadata) -> ^errors.RT_Error {
 	credit_line, cl_err := strings.concatenate({person, " - ", credit})
 	if cl_err != .None do fmt.panicf("[Bug]: memory error: %v", cl_err)
 	defer delete(credit_line)
@@ -63,7 +63,7 @@ tags_del_credit :: proc(person, credit: string, meta: ^metaflac.Flac_Metadata) -
 }
 
 // Remove A SPECIFIC `PERSONNEL` credit that matches the supplied entry, Errors if doesn't exist.
-tags_del_credit_raw :: proc(credit: string, meta: ^metaflac.Flac_Metadata) -> Lib_Error {
+tags_del_credit_raw :: proc(credit: string, meta: ^metaflac.Flac_Metadata) -> ^errors.RT_Error {
 	vc := metaflac.vorbis_comment(meta)
 	missing: bool
 
@@ -78,11 +78,7 @@ tags_del_credit_raw :: proc(credit: string, meta: ^metaflac.Flac_Metadata) -> Li
 		missing = true
 	}
 
-	if missing {
-		err := fmt.tprintf("Error removing credit - could not find credit matching: '%s'", credit)
-		log.error(err)
-		return General_RT_Error{err}
-	}
+	if missing do return errors.new_error("removing credit - could not find credit matching: '%s'", credit)
 
 	return nil
 }
@@ -91,7 +87,7 @@ tags_del_credit_raw :: proc(credit: string, meta: ^metaflac.Flac_Metadata) -> Li
 //
 // **Important**: It's the caller responsibility to have the value lifetime
 // longer then the lifetime of the supplied `Flac_Metadata`
-tags_set_tag :: proc(tag, value: string, meta: ^metaflac.Flac_Metadata) -> Lib_Error {
+tags_set_tag :: proc(tag, value: string, meta: ^metaflac.Flac_Metadata) {
 	allocator := virtual.arena_allocator(&meta.arena)
 	vc := metaflac.vorbis_comment(meta)
 	tag_name := strings.to_upper(tag, allocator)
@@ -105,14 +101,12 @@ tags_set_tag :: proc(tag, value: string, meta: ^metaflac.Flac_Metadata) -> Lib_E
 		append(&new_value, strings.trim_space(value))
 		vc.comments[tag_name] = new_value
 	}
-
-	return nil
 }
 
-tags_set_int_tag :: proc(tag: string, value: int, meta: ^metaflac.Flac_Metadata) -> Lib_Error {
+tags_set_int_tag :: proc(tag: string, value: int, meta: ^metaflac.Flac_Metadata) {
 	allocator := virtual.arena_allocator(&meta.arena)
 	new_value := strings.clone(fmt.tprint(value), allocator)
-	return tags_set_tag(tag, new_value, meta)
+	tags_set_tag(tag, new_value, meta)
 }
 
 // Extracts the track, total_tracks, and disc number from the metadata.

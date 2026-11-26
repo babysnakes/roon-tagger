@@ -1,17 +1,16 @@
 package cli
 
 import "core:fmt"
-import "core:log"
 import "core:slice"
 import "core:strings"
 import "project:ext/colors"
 import "project:lib"
+import "project:lib/errors"
 import "project:lib/metaflac"
 
-credits_run :: proc(opts: Credits_Options) -> Cli_Error {
+credits_run :: proc(opts: Credits_Options) -> ^errors.RT_Error {
 	if len(opts.overflow) == 0 {
-		log.error("At least one file should be provided")
-		return lib.General_RT_Error{"At least one file should be provided"}
+		return errors.new_error("at least one file should be provided")
 	}
 
 	additions: int
@@ -27,11 +26,7 @@ credits_run :: proc(opts: Credits_Options) -> Cli_Error {
 
 	for path, idx in opts.overflow {
 		meta, err := metaflac.load_metadata_from_file(path)
-		if err != nil {
-			msg := fmt.tprintf("Error extracting metadata from '%s': %v", path, err)
-			log.error(msg)
-			return lib.General_RT_Error{msg}
-		}
+		if err != nil do return errors.new_error("extracting metadata from '%s': %s", path, lib.str_error(err))
 		defer metaflac.release_metadata(meta)
 
 		// by now we assume that add/del input are formatted correctly, only trimming might be needed.
@@ -46,16 +41,10 @@ credits_run :: proc(opts: Credits_Options) -> Cli_Error {
 				t_role := strings.trim_space(role)
 				if !opts.skip_validation {
 					if !slice.contains(lines, t_role) {
-						msg := fmt.tprintf(`Role "%s" is not a valid role according to Roon's wiki`, role)
-						return lib.General_RT_Error{msg}
+						return errors.new_error(`role "%s" is not a valid role according to Roon's wiki`, role)
 					}
 				}
-				r_err := lib.tags_add_credit(strings.trim_space(parts[0]), strings.trim_space(role), meta)
-				if r_err != nil {
-					log.error("Error adding credit:", r_err)
-					return r_err
-				}
-
+				lib.tags_add_credit(strings.trim_space(parts[0]), strings.trim_space(role), meta)
 				if idx == 0 do additions += 1
 			}
 		}
@@ -69,10 +58,7 @@ credits_run :: proc(opts: Credits_Options) -> Cli_Error {
 			defer delete(roles)
 			for role in roles {
 				r_err := lib.tags_del_credit(strings.trim_space(parts[0]), strings.trim_space(role), meta)
-				if r_err != nil {
-					log.error("Error deleting credit:", r_err)
-					return r_err
-				}
+				if r_err != nil do errors.add_context(r_err, "deleting credit")
 
 				if idx == 0 do deletions += 1
 			}
@@ -80,19 +66,14 @@ credits_run :: proc(opts: Credits_Options) -> Cli_Error {
 
 		for s in opts.del_raw {
 			err := lib.tags_del_credit_raw(s, meta)
-			if err != nil {
-				log.error("Error deleting credit:", err)
-				return err
-			}
+			if err != nil do return errors.add_context(err, "deleting credit")
 
 			if idx == 0 do deletions += 1
 		}
 
 		save_err := metaflac.save_metadata(meta)
 		if save_err != nil {
-			msg := fmt.tprintf("Error saving flac metadata '%s': %v", meta.path, save_err)
-			log.error(msg)
-			return lib.General_RT_Error{msg}
+			return errors.new_error("saving flac metadata '%s': %s", meta.path, lib.str_error(save_err))
 		}
 	}
 

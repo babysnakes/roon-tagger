@@ -19,11 +19,11 @@ t_to_consecutive_tracks_behaves_correctly :: proc(t: ^testing.T) {
 	track5 := metaflac.get_sample_small_metadata()
 	defer metaflac.release_metadata(track5)
 
-	if ok := set_ordering_for_track(1, 3, 1, track1); ok != nil do testing.fail(t)
-	if ok := set_ordering_for_track(2, 3, 1, track2); ok != nil do testing.fail(t)
-	if ok := set_ordering_for_track(3, 3, 1, track3); ok != nil do testing.fail(t)
-	if ok := set_ordering_for_track(1, 5, 2, track4); ok != nil do testing.fail(t)
-	if ok := set_ordering_for_track(2, 5, 2, track5); ok != nil do testing.fail(t)
+	set_ordering_for_track(1, 3, 1, track1)
+	set_ordering_for_track(2, 3, 1, track2)
+	set_ordering_for_track(3, 3, 1, track3)
+	set_ordering_for_track(1, 5, 2, track4)
+	set_ordering_for_track(2, 5, 2, track5)
 
 	consecutive: []^metaflac.Flac_Metadata = {track1, track2, track3, track4}
 	non_consecutive1: []^metaflac.Flac_Metadata = {track1, track2, track3, track5}
@@ -39,9 +39,8 @@ t_to_consecutive_tracks_behaves_correctly :: proc(t: ^testing.T) {
 	testing.expect_value(t, ok3, false)
 }
 
-set_ordering_for_track :: proc(track_num, total_track, disc: int, track: ^metaflac.Flac_Metadata) -> Lib_Error {
-	tags_set_int_tag(TAG_TRACK_NUMBER, track_num, track) or_return
-	tags_set_int_tag(TAG_TRACK_TOTAL, total_track, track) or_return
-	tags_set_int_tag(TAG_DISC_NUMBER, disc, track) or_return
-	return nil
+set_ordering_for_track :: proc(track_num, total_track, disc: int, track: ^metaflac.Flac_Metadata) {
+	tags_set_int_tag(TAG_TRACK_NUMBER, track_num, track)
+	tags_set_int_tag(TAG_TRACK_TOTAL, total_track, track)
+	tags_set_int_tag(TAG_DISC_NUMBER, disc, track)
 }

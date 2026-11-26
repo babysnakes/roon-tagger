@@ -6,8 +6,9 @@ import "core:mem"
 import "core:os"
 import "core:slice"
 import "core:sys/windows"
+import "project:ext/colors"
 import flags "project:ext/pflags"
-import "project:lib"
+import "project:lib/errors"
 
 LOG_FILE :: "roon-tagger.log"
 
@@ -57,12 +58,12 @@ main :: proc() {
 
 	err := run()
 	if err != nil {
-		report_cli_error(err)
+		report_error(err)
 		os.exit(1)
 	}
 }
 
-run :: proc() -> Cli_Error {
+run :: proc() -> ^errors.RT_Error {
 	args: []string
 	if (len(os.args) > 1) {
 		args = os.args[:2]
@@ -117,20 +118,7 @@ run :: proc() -> Cli_Error {
 	return nil
 }
 
-report_cli_error :: proc(err: Cli_Error) {
-	switch e in err {
-	case lib.General_RT_Error:
-		fmt.eprintln(e.error)
-	case os.Error:
-		fmt.eprintfln("OS Error: %v", e)
-	case lib.Lib_Error:
-		report_lib_error(e)
-	}
-}
-
-report_lib_error :: proc(err: lib.Lib_Error) {
-	switch e in err {
-	case lib.General_RT_Error:
-		fmt.eprintln(e.error)
-	}
+report_error :: proc(err: ^errors.RT_Error) {
+	defer errors.release_error(err)
+	fmt.eprintfln("\n%s: %s", colors.red("Error"), err.error)
 }

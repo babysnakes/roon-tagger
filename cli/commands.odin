@@ -1,5 +1,6 @@
 package cli
 
+import "project:lib"
 import "base:runtime"
 import "core:fmt"
 import "core:os"
@@ -121,10 +122,9 @@ set_tags_command_type_setter :: proc(
 	if data_type == Maybe(dates.Date_Tag) {
 		handled = true
 		ptr := cast(^Maybe(dates.Date_Tag))data
-		// TODO (haim) consider returning string as error for easier reporting
 		dt, err := dates.parse_date(unparsed_value)
 		if err != .None {
-			error = fmt.tprintf("Error parsing date: %v", err)
+			error = fmt.tprintf("Error parsing date: %s", lib.str_error(err))
 		} else {
 			ptr^ = dt
 		}

@@ -19,5 +19,6 @@ words = [
     "metaflac",
     "nvim",
     "omitempty",
+    "unmarshal",
     "unparsed",
 ]
