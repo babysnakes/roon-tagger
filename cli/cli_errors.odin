@@ -1,5 +1,6 @@
 package cli
 
+import "base:runtime"
 import "core:encoding/json"
 import "core:fmt"
 import "core:io"
@@ -20,6 +21,8 @@ str_unmarshal_error :: proc(error: json.Unmarshal_Error, allocator := context.te
 		return fmt.aprint("Unmarshal Data Error:", e, allocator = allocator)
 	case json.Unsupported_Type_Error:
 		return fmt.aprintf("Unsupported Json Type (%v), token: (%v)", e.id, e.token)
+	case json.Unknown_Field_Error:
+		return fmt.aprintf("Unknown Field Error (%v), token: (%v), field: (%s)", e.id, e.token, e.field)
 	}
 	unreachable()
 }
@@ -29,6 +32,8 @@ str_marshal_error :: proc(error: json.Marshal_Error, allocator := context.temp_a
 	case json.Marshal_Data_Error:
 		return fmt.aprintf("Marshal Data Error: %v", e)
 	case io.Error:
+		return lib.str_error(e)
+	case runtime.Allocator_Error:
 		return lib.str_error(e)
 	}
 	unreachable()

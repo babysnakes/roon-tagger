@@ -12,6 +12,10 @@ collections_args := "-collection:project=."
 build:
     odin build cli {{ collections_args }} -debug -vet -strict-style -vet-tabs -warnings-as-errors -out:bin/roon-tagger.exe
 
+[doc("Check specified directory (package)")]
+check:
+    odin check cli -collection:project=. -debug -vet -strict-style -vet-tabs -warnings-as-errors
+
 [doc("Run all tests")]
 test-all:
     odin test cli {{ collections_args }} --all-packages

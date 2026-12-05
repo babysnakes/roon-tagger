@@ -45,7 +45,7 @@
   {
     "label": "check: package '$ZED_RELATIVE_DIR' (vet)",
     "command": "odin",
-    "args": ["check", "-collection:project=.", "$ZED_DIRNAME", "-vet"],
+    "args": ["check", "$ZED_DIRNAME", "-collection:project=.", "-vet", "-strict-style", "-vet-tabs", "-warnings-as-errors"],
   },
   {
     "label": "build: package '$ZED_RELATIVE_DIR' (debug)",
@@ -101,6 +101,11 @@
     // "save": "current"
     // Represents the tags for inline runnable indicators, or spawning multiple tasks at once.
     // "tags": []
+  },
+  {
+    "label": "check all",
+    "command": "just",
+    "args": ["check"],
   },
   {
     // Run All tests

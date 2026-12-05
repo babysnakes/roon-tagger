@@ -8,7 +8,7 @@ import "core:os"
 import "core:path/filepath"
 import "core:slice"
 import "core:strings"
-import "project:ext/colors"
+import "core:terminal/ansi"
 import "project:lib"
 import "project:lib/errors"
 import "project:lib/metaflac"
@@ -94,7 +94,7 @@ edit_titles_run :: proc(opts: Edit_Titles_Options) -> ^errors.RT_Error {
 	new_titles := read_titles() or_return
 
 	if slice.equal(titles, new_titles) {
-		fmt.printfln("\n%s: No change Required", colors.green("Success", context.temp_allocator))
+		fmt.printfln("\n%s: No change Required", ansi.color("Success", ansi.FG_GREEN, context.temp_allocator))
 		return nil
 	}
 
@@ -112,7 +112,7 @@ edit_titles_run :: proc(opts: Edit_Titles_Options) -> ^errors.RT_Error {
 		}
 	}
 
-	fmt.printfln("\n%s: Updated titles", colors.green("Success", context.temp_allocator))
+	fmt.printfln("\n%s: Updated titles", ansi.color("Success", ansi.FG_GREEN, context.temp_allocator))
 	return nil
 }
 
@@ -152,7 +152,7 @@ run_with_wait :: proc() -> ^errors.RT_Error {
 	if err != nil do fmt.panicf("converting to absolute path: %v", err)
 	fmt.printfln(
 		"%s: Edit titles file %s in an external application and press ENTER once done to continue",
-		colors.blue("Continue:", context.temp_allocator),
+		ansi.color("Continue:", ansi.FG_BLUE, context.temp_allocator),
 		path,
 	)
 

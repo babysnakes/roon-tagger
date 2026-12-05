@@ -3,7 +3,7 @@ package cli
 import "core:fmt"
 import "core:slice"
 import "core:strings"
-import "project:ext/colors"
+import "core:terminal/ansi"
 import "project:lib"
 import "project:lib/errors"
 import "project:lib/metaflac"
@@ -79,7 +79,7 @@ credits_run :: proc(opts: Credits_Options) -> ^errors.RT_Error {
 
 	fmt.printfln(
 		"%s: Successfully added %d %s and deleted %d %s",
-		colors.green("Success", context.temp_allocator),
+		ansi.color("Success", ansi.FG_GREEN, context.temp_allocator),
 		additions,
 		lib.pluralize("credit", additions),
 		deletions,

@@ -2,7 +2,7 @@ package cli
 
 import "core:fmt"
 import "core:strings"
-import "project:ext/colors"
+import "core:terminal/ansi"
 import "project:lib/errors"
 
 config_run :: proc(opts: Config_Options) -> ^errors.RT_Error {
@@ -15,7 +15,7 @@ config_run :: proc(opts: Config_Options) -> ^errors.RT_Error {
 
 	config_dir := get_config_dir() or_return
 	config, c_err := load_config(config_dir, context.temp_allocator)
-	if c_err != nil do return errors.add_context(c_err,"loading config")
+	if c_err != nil do return errors.add_context(c_err, "loading config")
 
 	switch {
 	case opts.no_editor:
@@ -32,8 +32,8 @@ config_run :: proc(opts: Config_Options) -> ^errors.RT_Error {
 	}
 
 	if opts.show {
-		fmt.printfln("\n%s %T", colors.blue("Config:"), config)
-		fmt.printfln("  * %s: %v", colors.blue("editor"), config.editor)
+		fmt.printfln("\n%s %T", ansi.color("Config:", ansi.FG_BLUE, context.temp_allocator), config)
+		fmt.printfln("  * %s: %v", ansi.color("editor", ansi.FG_BLUE, context.temp_allocator), config.editor)
 	}
 
 	if edited {
@@ -41,7 +41,7 @@ config_run :: proc(opts: Config_Options) -> ^errors.RT_Error {
 		if s_err != nil do return errors.add_context(s_err, "saving config")
 	}
 
-	fmt.printfln("\n%s: operation finished successfully", colors.green("Success", context.temp_allocator))
+	fmt.printfln("\n%s: operation finished successfully", ansi.color("Success", ansi.FG_GREEN, context.temp_allocator))
 	return nil
 }
 

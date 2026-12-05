@@ -6,7 +6,7 @@ import "core:mem"
 import "core:os"
 import "core:slice"
 import "core:sys/windows"
-import "project:ext/colors"
+import "core:terminal/ansi"
 import flags "project:ext/pflags"
 import "project:lib/errors"
 
@@ -120,5 +120,5 @@ run :: proc() -> ^errors.RT_Error {
 
 report_error :: proc(err: ^errors.RT_Error) {
 	defer errors.release_error(err)
-	fmt.eprintfln("\n%s: %s", colors.red("Error"), err.error)
+	fmt.eprintfln("\n%s: %s", ansi.color("Error", ansi.FG_RED, context.temp_allocator), err.error)
 }
