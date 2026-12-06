@@ -42,5 +42,6 @@ add_context :: proc(error: ^RT_Error, format: string, args: ..any, sep := ": ", 
 // clears the error's memory.
 release_error :: proc(error: ^RT_Error) {
 	if error == nil do return
-	virtual.arena_destroy(&error.arena)
+	arena := error.arena
+	virtual.arena_destroy(&arena)
 }
