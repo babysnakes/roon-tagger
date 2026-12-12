@@ -2,7 +2,6 @@ package cli
 
 import "core:fmt"
 import "core:log"
-import "core:mem"
 import "core:os"
 import "core:slice"
 import "core:sys/windows"

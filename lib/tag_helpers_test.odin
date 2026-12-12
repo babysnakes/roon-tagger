@@ -3,13 +3,11 @@
 
 package lib
 
-import "core:fmt"
 import "core:log"
 import "core:slice"
 import "core:strings"
 import "core:testing"
 import "metaflac"
-import "project:lib/errors"
 
 @(test)
 t_successfully_split_multi_value :: proc(t: ^testing.T) {

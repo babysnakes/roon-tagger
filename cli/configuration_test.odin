@@ -33,7 +33,6 @@ load_config_without_editor_sets_nil_editor :: proc(t: ^testing.T) {
 	_ = test_helpers.copy_fixture("empty-config.json", tmpdir, CLI_CONFIG_FILE_NAME_V1)
 	conf, err := load_config(tmpdir, context.temp_allocator)
 	fmt.ensuref(err == nil, "error loading config: %v", err)
-	expected: Maybe([]string) = nil
 	testing.expect(t, conf.editor == nil, "editor is not nil")
 }
 
@@ -46,7 +45,6 @@ load_config_with_empty_editor_sets_nil_editor :: proc(t: ^testing.T) {
 	_ = test_helpers.copy_fixture("empty-editor.json", tmpdir, CLI_CONFIG_FILE_NAME_V1)
 	conf, err := load_config(tmpdir, context.temp_allocator)
 	fmt.ensuref(err == nil, "error loading config: %v", err)
-	expected: Maybe([]string) = nil
 	testing.expect(t, conf.editor == nil, "editor is not nil")
 }
 
@@ -58,7 +56,6 @@ load_non_existent_config_generates_nil_editor :: proc(t: ^testing.T) {
 	defer os.remove_all(tmpdir)
 	conf, err := load_config(tmpdir, context.temp_allocator)
 	fmt.ensuref(err == nil, "error loading config: %v", err)
-	expected: Maybe([]string) = nil
 	testing.expect(t, conf.editor == nil, "editor is not nil")
 }
 

@@ -27,7 +27,6 @@ t_to_consecutive_tracks_behaves_correctly :: proc(t: ^testing.T) {
 
 	consecutive: []^metaflac.Flac_Metadata = {track1, track2, track3, track4}
 	non_consecutive1: []^metaflac.Flac_Metadata = {track1, track2, track3, track5}
-	non_consecutive2: []^metaflac.Flac_Metadata = {track1, track3}
 	expected: Consecutive_Tracks = {track1, track2, track3, track4}
 
 	res1, ok1 := to_consecutive_tracks(consecutive, context.temp_allocator)

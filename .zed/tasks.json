@@ -20,6 +20,10 @@
       "test",
       "$ZED_DIRNAME",
       "-collection:project=.",
+      "-vet",
+      "-strict-style",
+      "-vet-tabs",
+      "-warnings-as-errors",
       "-define:ODIN_TEST_NAMES=$ZED_SYMBOL",
       "-define:ODIN_TEST_CLIPBOARD=false",
       "-define:ODIN_TEST_FANCY=false",
@@ -33,6 +37,10 @@
       "test",
       "$ZED_DIRNAME",
       "-collection:project=.",
+      "-vet",
+      "-strict-style",
+      "-vet-tabs",
+      "-warnings-as-errors",
       "-define:ODIN_TEST_CLIPBOARD=false",
     ],
     "tags": ["odin-test-all"],
@@ -45,7 +53,15 @@
   {
     "label": "check: package '$ZED_RELATIVE_DIR' (vet)",
     "command": "odin",
-    "args": ["check", "$ZED_DIRNAME", "-collection:project=.", "-vet", "-strict-style", "-vet-tabs", "-warnings-as-errors"],
+    "args": [
+      "check",
+      "$ZED_DIRNAME",
+      "-collection:project=.",
+      "-vet",
+      "-strict-style",
+      "-vet-tabs",
+      "-warnings-as-errors",
+    ],
   },
   {
     "label": "build: package '$ZED_RELATIVE_DIR' (debug)",
@@ -110,7 +126,7 @@
   {
     // Run All tests
     "label": "test all",
-    "command": "odin test cli -collection:project=. --all-packages",
+    "command": "just test-all",
     // "cwd": "$ZED_DIRNAME",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
