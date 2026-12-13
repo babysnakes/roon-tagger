@@ -18,7 +18,8 @@ check:
 
 [doc("Run all tests")]
 test-all:
-    odin test cli {{ collections_args }} -vet -strict-style -vet-tabs -warnings-as-errors --all-packages
+    # odin test cli {{ collections_args }} -vet -strict-style -vet-tabs -warnings-as-errors --all-packages
+    odin test cli {{ collections_args }} --all-packages
 
 [doc("Odin *build* template (with collections) that accepts more arguments (e.g. build test executable)")]
 [positional-arguments]

@@ -152,23 +152,21 @@ t_identify_work_movements_with_prefix_success :: proc(t: ^testing.T) {
 	tracks: []^metaflac.Flac_Metadata = {track1, track2, track3, track4, track5}
 	consecutive, ok := to_consecutive_tracks(tracks, context.temp_allocator)
 	ensure(ok, "not consecutive")
-	works := identify_works_movements(consecutive, false, context.temp_allocator)
+	works := identify_works_movements(consecutive, false, false, context.temp_allocator)
 
 	testing.expect(t, len(works) == 3, "non-matching number of works")
 	w1 := works[0]
 	testing.expect_value(t, w1.name, "The Work")
 	testing.expect(t, len(w1.movements) == 2, "non-matching number of movements to work 1")
-	testing.expect(t, w1.consistent, "non consistent work 1")
-	testing.expect_value(t, w1.movements[0].movement.without_prefix, "The first movement")
-	testing.expect_value(t, w1.movements[0].movement.with_prefix, "No 1. The first movement")
+	testing.expect_value(t, w1.movements[0].name, "The first movement")
 	w2 := works[1]
 	testing.expect_value(t, w2.name, "A new work")
 	testing.expect(t, len(w2.movements) == 1, "non-matching number of movements to work 2")
-	testing.expect(t, w2.consistent, "non consistent work 2")
+	testing.expect_value(t, w2.movements[0].name, "Single movement work")
 	w3 := works[2]
 	testing.expect_value(t, w3.name, "Yet another work")
 	testing.expect(t, len(w3.movements) == 2, "non-matching number of movements to work 3")
-	testing.expect(t, w3.consistent, "non consistent work 3")
+	testing.expect_value(t, w3.movements[0].name, "Another title 1")
 }
 
 @(test)
@@ -187,12 +185,12 @@ t_identify_work_prefix_with_inconsistent_prefix :: proc(t: ^testing.T) {
 	tracks: []^metaflac.Flac_Metadata = {track1, track2}
 	consecutive, ok := to_consecutive_tracks(tracks, context.temp_allocator)
 	ensure(ok, "not consecutive")
-	works := identify_works_movements(consecutive, false, context.temp_allocator)
+	works := identify_works_movements(consecutive, false, false, context.temp_allocator)
 
 	testing.expect_value(t, len(works), 1)
 	w := works[0]
 	testing.expect_value(t, len(w.movements), 2)
-	testing.expect_value(t, w.consistent, false)
+	testing.expect_value(t, w.movements[0].name, "No 1. The first movement")
 }
 
 @(test)
@@ -223,7 +221,7 @@ t_identify_work_prefix_non_work_in_the_middle_of_work_split_works_to_two :: proc
 	tracks: []^metaflac.Flac_Metadata = {track1, track2, track3, track4, track5}
 	consecutive, ok := to_consecutive_tracks(tracks, context.temp_allocator)
 	ensure(ok, "not consecutive")
-	works := identify_works_movements(consecutive, false, context.temp_allocator)
+	works := identify_works_movements(consecutive, false, false, context.temp_allocator)
 
 	testing.expect_value(t, len(works), 2)
 	w1 := works[0]
@@ -231,6 +229,33 @@ t_identify_work_prefix_non_work_in_the_middle_of_work_split_works_to_two :: proc
 	w2 := works[1]
 	testing.expect_value(t, len(w2.movements), 2)
 	testing.expect_value(t, w1.name, w2.name)
+}
+
+@(test)
+t_identify_work_with_add_romans_and_part :: proc(t: ^testing.T) {
+	defer free_all(context.temp_allocator)
+	track1 := metaflac.get_sample_small_metadata()
+	defer metaflac.release_metadata(track1)
+	track2 := metaflac.get_sample_small_metadata()
+	defer metaflac.release_metadata(track2)
+
+	set_ordering_for_track(1, 3, 1, track1)
+	set_title(track1, "The Work: Scene I: No 1. The first movement")
+	set_ordering_for_track(2, 3, 1, track2)
+	set_title(track2, "The Work: Scene II: No 2. The second movement")
+
+	tracks: []^metaflac.Flac_Metadata = {track1, track2}
+	consecutive, ok := to_consecutive_tracks(tracks, context.temp_allocator)
+	ensure(ok, "not consecutive")
+	works := identify_works_movements(consecutive, true, true, context.temp_allocator)
+
+	testing.expect_value(t, len(works), 1)
+	w := works[0]
+	testing.expect_value(t, w.name, "The Work")
+	testing.expect_value(t, w.movements[0].part, "Scene I")
+	testing.expect_value(t, w.movements[0].name, "I. The first movement")
+	testing.expect_value(t, w.movements[1].part, "Scene II")
+	testing.expect_value(t, w.movements[1].name, "II. The second movement")
 }
 
 set_title :: proc(track: ^metaflac.Flac_Metadata, title: string) {

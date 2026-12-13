@@ -7,21 +7,21 @@ import "core:strings"
 import "project:lib/metaflac"
 
 Work :: struct {
-	name:       string,
-	movements:  [dynamic]Track_Movement,
-	consistent: bool,
+	name:      string,
+	movements: []Movement,
 }
 
 Movement :: struct {
+	name:  string,
+	part:  Maybe(string),
+	track: ^metaflac.Flac_Metadata,
+}
+
+Movement_Builder :: struct {
 	with_prefix:    string,
 	without_prefix: string,
 	prefix:         Prefix,
 	part:           Maybe(string),
-}
-
-Track_Movement :: struct {
-	track:    ^metaflac.Flac_Metadata,
-	movement: Movement,
 }
 
 Prefix :: union #no_nil {
@@ -67,11 +67,21 @@ Parser :: struct {
 // An allocator is required, recommended Arena.
 identify_works_movements :: proc(
 	tracks: Consecutive_Tracks,
-	with_part: bool,
+	with_part, add_romans: bool,
 	allocator: mem.Allocator,
-) -> [dynamic]Work {
-	works := make([dynamic]Work, allocator)
-	current: ^Work
+) -> []Work {
+	Work_Builder :: struct {
+		name:      string,
+		movements: [dynamic]Track_Movement,
+	}
+
+	Track_Movement :: struct {
+		track:    ^metaflac.Flac_Metadata,
+		movement: Movement_Builder,
+	}
+
+	work_builders := make([dynamic]Work_Builder, allocator)
+	current: ^Work_Builder
 
 	for track in tracks {
 		log.info("Identify work/movements for:", track.path)
@@ -87,25 +97,54 @@ identify_works_movements :: proc(
 		// Works are separated either by non-work-movements tracks or by new work name.
 		if current == nil || current.name != work {
 			// Start a new work
-			append(&works, Work{name = work, movements = make([dynamic]Track_Movement, allocator)})
-			current = &works[len(works) - 1]
+			append(&work_builders, Work_Builder{name = work, movements = make([dynamic]Track_Movement, allocator)})
+			current = &work_builders[len(work_builders) - 1]
 		}
 
 		tm := Track_Movement{track, movement}
 		append(&current.movements, tm)
 	}
 
-	works_loop: for &w in works {
-		base_mv := w.movements[0].movement
-		for m in w.movements {
+	works := make([]Work, len(work_builders), allocator)
+	works_loop: for wb, i in work_builders {
+		base_mv := wb.movements[0].movement
+		consistent := true
+		for m in wb.movements {
 			if !matching_movements(m.movement, base_mv) {
-				log.debug("Inconsistent movement layout:", w.name)
-				w.consistent = false
-				continue works_loop
+				log.debug("Inconsistent movement layout:", wb.name)
+				consistent = false
 			}
 		}
-		log.debug("Consistent movement layout:", w.name)
-		w.consistent = true
+		if consistent do log.debug("Consistent movement layout:", wb.name)
+
+		w: Work
+		w.movements = make([]Movement, len(wb.movements), allocator)
+		w.name = wb.name
+
+		for mt, idx in wb.movements {
+			m: Movement
+			m.track = mt.track
+			m.part = mt.movement.part
+			if consistent {
+				builder := strings.builder_make(allocator)
+				if add_romans {
+					roman, ok := to_roman_numeral(idx + 1, allocator)
+					if !ok do fmt.panicf("index out of range for roman numerals: %d", idx + 1)
+					_, err := strings.write_string(&builder, roman)
+					if err != .None do fmt.panicf("[Bug]: memory error: %v", err)
+					_, err = strings.write_string(&builder, ". ")
+					if err != .None do fmt.panicf("[Bug]: memory error: %v", err)
+				}
+				_, err := strings.write_string(&builder, mt.movement.without_prefix)
+				if err != .None do fmt.panicf("[Bug]: memory error: %v", err)
+				m.name = strings.to_string(builder)
+			} else {
+				m.name = mt.movement.with_prefix
+			}
+			w.movements[idx] = m
+		}
+
+		works[i] = w
 	}
 
 	return works
@@ -118,7 +157,7 @@ work_movement_from_title :: proc(
 	allocator: mem.Allocator,
 ) -> (
 	work: string,
-	mv: Movement,
+	mv: Movement_Builder,
 	ok: bool,
 ) {
 	parts, a_err := strings.split_n(title, ":", 2, allocator = allocator)
@@ -154,18 +193,6 @@ work_movement_from_title :: proc(
 	mv.without_prefix = strings.trim_space(p.input[p.pos:])
 
 	return work, mv, true
-}
-
-// TODO (haim) maybe think or a better way to connect the movement to the persistent state.
-
-// This function extracts the correct movement name, based on the persistent
-// prefix of the movements in a `Work`.
-get_movement_name :: proc(mv: Movement, persistent: bool) -> string {
-	if persistent {
-		return mv.without_prefix
-	} else {
-		return mv.with_prefix
-	}
 }
 
 @(private = "file")
@@ -229,7 +256,7 @@ attempt_number_prefix :: proc(p: ^Parser) -> (Number_Prefix, bool) {
 }
 
 @(private = "file")
-matching_movements :: proc(this, other: Movement) -> bool {
+matching_movements :: proc(this, other: Movement_Builder) -> bool {
 	_, this_ok := this.part.?
 	_, other_ok := other.part.?
 	return this_ok == other_ok && this.prefix == other.prefix
