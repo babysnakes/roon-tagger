@@ -23,6 +23,9 @@ TAG_TRACK_NUMBER :: "TRACKNUMBER"
 TAG_TRACK_TOTAL :: "TRACKTOTAL"
 TAG_DISC_NUMBER :: "DISCNUMBER"
 TAG_DISC_TOTAL :: "DISCTOTAL"
+TAG_WORK :: "WORK"
+TAG_MOVEMENT :: "PART"
+TAG_SECTION :: "SECTION"
 
 split_multi_value :: proc(s: string, sep: string = ";", allocator: mem.Allocator) -> [dynamic]string {
 	result := make([dynamic]string, allocator)
@@ -101,6 +104,13 @@ tags_set_tag :: proc(tag, value: string, meta: ^metaflac.Flac_Metadata) {
 		append(&new_value, strings.trim_space(value))
 		vc.comments[tag_name] = new_value
 	}
+}
+
+// Deletes a tag completely from vorbis.
+tags_del_tag :: proc(tag: string, meta: ^metaflac.Flac_Metadata) {
+	vc := metaflac.vorbis_comment(meta)
+	log.debug("Deleting tag:", tag)
+	delete_key(&vc.comments, tag)
 }
 
 tags_set_int_tag :: proc(tag: string, value: int, meta: ^metaflac.Flac_Metadata) {

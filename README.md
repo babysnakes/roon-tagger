@@ -18,3 +18,19 @@ but if you need to run it, checkout the instructions in `resources/extract-roles
 
 [rel]: https://github.com/babysnakes/roon-tagger/releases
 [just]: https://just.systems/
+
+### Use of AI
+
+With the exception of a single package (see below) the use of AI is limited to
+
+- Help me find the source of bugs, and memory issues.
+- Help me understand new concept (for me) in memory management.
+- Suggest ideas to implement tasks (e.g. how to write an parser) which I look at and take
+  inspiration from but always heavily change it to match my taste.
+
+#### `cli/term` package
+
+The term package is the only package that 80% - 90% is written by Claude. Terminal manipulation is a
+subject that I don't want to dive into at the moment and the generated code is small enough and
+simple enough so I'm able to understand and modify to match my requirements (with the exception of
+the `term_*` platform specific files).

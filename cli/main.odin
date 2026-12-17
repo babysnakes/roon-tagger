@@ -114,6 +114,12 @@ run :: proc() -> ^errors.RT_Error {
 			delete(opts.overflow)
 		}
 		credits_run(opts) or_return
+	case .extract_works:
+		flags.register_type_setter(nil)
+		opts: Extract_Works_Options
+		defer delete(opts.overflow)
+		flags.parse_or_exit(&opts, os.args, .Unix)
+		extract_works_run(opts) or_return
 	}
 	return nil
 }
