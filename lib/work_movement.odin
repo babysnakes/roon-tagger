@@ -4,6 +4,7 @@ import "core:fmt"
 import "core:log"
 import "core:mem"
 import "core:strings"
+import "project:lib/errors"
 import "project:lib/metaflac"
 
 Work :: struct {
@@ -12,16 +13,16 @@ Work :: struct {
 }
 
 Movement :: struct {
-	name:  string,
-	part:  Maybe(string),
-	track: ^metaflac.Flac_Metadata,
+	name:    string,
+	section: Maybe(string),
+	track:   ^metaflac.Flac_Metadata,
 }
 
 Movement_Builder :: struct {
 	with_prefix:    string,
 	without_prefix: string,
 	prefix:         Prefix,
-	part:           Maybe(string),
+	section:        Maybe(string),
 }
 
 Prefix :: union #no_nil {
@@ -61,13 +62,13 @@ Parser :: struct {
 }
 
 // Identifies all works (as classical music work/movement) in the provided
-// consecutive tracks. Optionally search for `part` (this will fail if the part
+// consecutive tracks. Optionally search for `section` (this will fail if the section
 // does not exist).
 //
 // An allocator is required, recommended Arena.
 identify_works_movements :: proc(
 	tracks: Consecutive_Tracks,
-	with_part, add_romans: bool,
+	with_section, add_romans: bool,
 	allocator: mem.Allocator,
 ) -> []Work {
 	Work_Builder :: struct {
@@ -87,7 +88,7 @@ identify_works_movements :: proc(
 		log.info("Identify work/movements for:", track.path)
 		vorbis := metaflac.vorbis_comment(track)
 		title := extract_single_value(TAG_TITLE, vorbis) or_continue
-		work, movement, ok := work_movement_from_title(title, with_part, allocator)
+		work, movement, ok := work_movement_from_title(title, with_section, allocator)
 		if !ok {
 			log.debug("Work/movement identification failed for:", title)
 			current = nil
@@ -124,7 +125,7 @@ identify_works_movements :: proc(
 		for mt, idx in wb.movements {
 			m: Movement
 			m.track = mt.track
-			m.part = mt.movement.part
+			m.section = mt.movement.section
 			if consistent {
 				builder := strings.builder_make(allocator)
 				if add_romans {
@@ -153,7 +154,7 @@ identify_works_movements :: proc(
 // extract work/movement from the title.
 work_movement_from_title :: proc(
 	title: string,
-	with_part := false,
+	with_section := false,
 	allocator: mem.Allocator,
 ) -> (
 	work: string,
@@ -167,12 +168,12 @@ work_movement_from_title :: proc(
 	work = strings.trim_space(parts[0])
 	mv_section := strings.trim_space(parts[1])
 
-	if with_part {
+	if with_section {
 		mv_parts, m_err := strings.split_n(mv_section, ":", 2, allocator = allocator)
 		if m_err != .None do fmt.panicf("[Bug]: memory error: %v", m_err)
 		if len(mv_parts) < 2 do return work, mv, false
 
-		mv.part = strings.trim_space(mv_parts[0])
+		mv.section = strings.trim_space(mv_parts[0])
 		mv_section = strings.trim_space(mv_parts[1])
 	}
 
@@ -193,6 +194,23 @@ work_movement_from_title :: proc(
 	mv.without_prefix = strings.trim_space(p.input[p.pos:])
 
 	return work, mv, true
+}
+
+// Save the work/movement metadata
+apply_work :: proc(work: ^Work) -> ^errors.RT_Error {
+	for m in work.movements {
+		log.info("Saving work: '", work.name, "' to ", m.track.path, sep = "")
+		tags_set_tag(TAG_WORK, work.name, m.track)
+		tags_set_tag(TAG_MOVEMENT, m.name, m.track)
+		section, s_ok := m.section.?
+		if s_ok {
+			tags_set_tag(TAG_SECTION, section, m.track)
+		} else {
+			tags_del_tag(TAG_SECTION, m.track)
+		}
+	}
+
+	return nil
 }
 
 @(private = "file")
@@ -257,8 +275,8 @@ attempt_number_prefix :: proc(p: ^Parser) -> (Number_Prefix, bool) {
 
 @(private = "file")
 matching_movements :: proc(this, other: Movement_Builder) -> bool {
-	_, this_ok := this.part.?
-	_, other_ok := other.part.?
+	_, this_ok := this.section.?
+	_, other_ok := other.section.?
 	return this_ok == other_ok && this.prefix == other.prefix
 }
 

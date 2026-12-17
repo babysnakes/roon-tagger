@@ -1,10 +1,10 @@
 package cli
 
-import "project:lib"
 import "base:runtime"
 import "core:fmt"
 import "core:os"
 import "core:strings"
+import "project:lib"
 import "project:lib/dates"
 
 // Available sub-commands
@@ -14,11 +14,12 @@ Command :: enum {
 	edit_titles,
 	config,
 	credits,
+	extract_works,
 }
 
 // Main Command
 Main_Options :: struct {
-	command:  Command `args:"pos=0,required" usage:"Valid commands: view | set-tags | edit-titles | config | credits"`,
+	command:  Command `args:"pos=0,required" usage:"Valid commands: view | set-tags | edit-titles | config | credits | extract_works"`,
 	overflow: [dynamic]string `usage:"Command arguments"`,
 }
 
@@ -66,6 +67,14 @@ Credits_Options :: struct {
 	overflow:        [dynamic]string `usage:"Files to process"`,
 }
 
+Extract_Works_Options :: struct {
+	command:            string `args:"pos=0,required" usage:"config"`,
+	section:            bool `args:"short=s" usage:"Indicate that the works contains section and not only movement."`,
+	add_roman_numerals: bool `args:"short=R" usage:"Prefix all movements with the corresponding roman numeral (e.g. "Prelude" will become "I. Prelude").`,
+	verbose:            bool `args:"short=v" usage:"Display memory leaks details"`,
+	overflow:           [dynamic]string `usage:"Files to process"`,
+}
+
 main_command_type_setter :: proc(
 	data: rawptr,
 	data_type: typeid,
@@ -91,6 +100,8 @@ main_command_type_setter :: proc(
 			ptr^ = .config
 		case "credits":
 			ptr^ = .credits
+		case "extract-works":
+			ptr^ = .extract_works
 		case:
 			error = "Invalid command"
 		}

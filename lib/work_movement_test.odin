@@ -4,11 +4,12 @@ package lib
 import "core:log"
 import "core:testing"
 import "metaflac"
+import "project:lib"
 
 extract_from_title_input := []struct {
 	input:          string,
 	work:           string,
-	part:           string,
+	section:        string,
 	without_prefix: string,
 	with_prefix:    string,
 	prefix:         Prefix,
@@ -86,16 +87,16 @@ extract_from_title_input := []struct {
 	},
 }
 
-extract_from_title_input_with_part := []struct {
-	input:  string,
-	work:   string,
-	part:   string,
-	prefix: Prefix,
+extract_from_title_input_with_section := []struct {
+	input:   string,
+	work:    string,
+	section: string,
+	prefix:  Prefix,
 } {
 	{
-		input = "The Work: The Part: II: The title",
+		input = "The Work: The Section: II: The title",
 		work = "The Work",
-		part = "The Part",
+		section = "The Section",
 		prefix = Roman_Prefix{suffix = .Colon},
 	},
 }
@@ -114,11 +115,11 @@ t_work_movement_from_title_should_behave_correctly :: proc(t: ^testing.T) {
 }
 
 @(test)
-t_work_moment_from_title_should_parse_part_correctly :: proc(t: ^testing.T) {
-	for sample in extract_from_title_input_with_part {
+t_work_moment_from_title_should_parse_section_correctly :: proc(t: ^testing.T) {
+	for sample in extract_from_title_input_with_section {
 		work, mv, ok := work_movement_from_title(sample.input, true, context.temp_allocator)
 		testing.expect(t, ok, "parsing should succeed")
-		testing.expect_value(t, mv.part, sample.part)
+		testing.expect_value(t, mv.section, sample.section)
 		testing.expect_value(t, work, sample.work)
 		testing.expect_value(t, mv.prefix, sample.prefix)
 	}
@@ -232,7 +233,7 @@ t_identify_work_prefix_non_work_in_the_middle_of_work_split_works_to_two :: proc
 }
 
 @(test)
-t_identify_work_with_add_romans_and_part :: proc(t: ^testing.T) {
+t_identify_work_with_add_romans_and_section :: proc(t: ^testing.T) {
 	defer free_all(context.temp_allocator)
 	track1 := metaflac.get_sample_small_metadata()
 	defer metaflac.release_metadata(track1)
@@ -252,10 +253,85 @@ t_identify_work_with_add_romans_and_part :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(works), 1)
 	w := works[0]
 	testing.expect_value(t, w.name, "The Work")
-	testing.expect_value(t, w.movements[0].part, "Scene I")
+	testing.expect_value(t, w.movements[0].section, "Scene I")
 	testing.expect_value(t, w.movements[0].name, "I. The first movement")
-	testing.expect_value(t, w.movements[1].part, "Scene II")
+	testing.expect_value(t, w.movements[1].section, "Scene II")
 	testing.expect_value(t, w.movements[1].name, "II. The second movement")
+}
+
+@(test)
+t_apply_metadata_saves_all_tracks :: proc(t: ^testing.T) {
+	defer free_all(context.temp_allocator)
+	track1 := metaflac.get_sample_small_metadata()
+	defer metaflac.release_metadata(track1)
+	track2 := metaflac.get_sample_small_metadata()
+	defer metaflac.release_metadata(track2)
+
+	set_ordering_for_track(1, 3, 1, track1)
+	set_title(track1, "The Work: Scene I: No 1. The first movement")
+	set_ordering_for_track(2, 3, 1, track2)
+	set_title(track2, "The Work: Scene II: No 2. The second movement")
+
+	tracks: []^metaflac.Flac_Metadata = {track1, track2}
+	consecutive, ok := to_consecutive_tracks(tracks, context.temp_allocator)
+	ensure(ok, "not consecutive")
+	works := identify_works_movements(consecutive, true, false, context.temp_allocator)
+
+	testing.expect_value(t, len(works), 1)
+	w := works[0]
+	lib.apply_work(&w)
+	testing.expect_value(t, len(w.movements), 2)
+
+	vo1 := metaflac.vorbis_comment(w.movements[0].track)
+	work1, w_ok1 := lib.extract_single_value(lib.TAG_WORK, vo1)
+	testing.expect(t, w_ok1, "couldn't extract work")
+	testing.expect_value(t, work1, "The Work")
+	movement1, m_ok1 := lib.extract_single_value(lib.TAG_MOVEMENT, vo1)
+	testing.expect(t, m_ok1, "couldn't extract movement")
+	testing.expect_value(t, movement1, "The first movement")
+	section1, s_ok1 := lib.extract_single_value(lib.TAG_SECTION, vo1)
+	testing.expect(t, s_ok1, "couldn't extract section")
+	testing.expect_value(t, section1, "Scene I")
+
+	vo2 := metaflac.vorbis_comment(w.movements[0].track)
+	work2, w_ok2 := lib.extract_single_value(lib.TAG_WORK, vo2)
+	testing.expect(t, w_ok2, "couldn't extract work")
+	testing.expect_value(t, work2, "The Work")
+	movement2, m_ok2 := lib.extract_single_value(lib.TAG_MOVEMENT, vo2)
+	testing.expect(t, m_ok2, "couldn't extract movement")
+	testing.expect_value(t, movement2, "The first movement")
+	section2, s_ok2 := lib.extract_single_value(lib.TAG_SECTION, vo2)
+	testing.expect(t, s_ok2, "couldn't extract section")
+	testing.expect_value(t, section2, "Scene I")
+}
+
+@(test)
+t_apply_metadata_deletes_previous_section_if_not_needed :: proc(t: ^testing.T) {
+	defer free_all(context.temp_allocator)
+	track1 := metaflac.get_sample_small_metadata()
+	defer metaflac.release_metadata(track1)
+	track2 := metaflac.get_sample_small_metadata()
+	defer metaflac.release_metadata(track2)
+
+	set_ordering_for_track(1, 3, 1, track1)
+	set_title(track1, "The Work: No 1. The first movement")
+	lib.tags_set_tag(lib.TAG_SECTION, "The Section", track1)
+	set_ordering_for_track(2, 3, 1, track2)
+	set_title(track2, "The Work: No 2. The second movement")
+	lib.tags_set_tag(lib.TAG_SECTION, "The Section", track2)
+
+	tracks: []^metaflac.Flac_Metadata = {track1, track2}
+	consecutive, ok := to_consecutive_tracks(tracks, context.temp_allocator)
+	ensure(ok, "not consecutive")
+	works := identify_works_movements(consecutive, false, true, context.temp_allocator)
+
+	testing.expect_value(t, len(works), 1)
+	w := works[0]
+	lib.apply_work(&w)
+	vo1 := metaflac.vorbis_comment(w.movements[0].track)
+	vo2 := metaflac.vorbis_comment(w.movements[1].track)
+	testing.expect(t, lib.TAG_SECTION not_in vo1.comments, "Vorbis contains section but shouldn't")
+	testing.expect(t, lib.TAG_SECTION not_in vo2.comments, "Vorbis contains section but shouldn't")
 }
 
 set_title :: proc(track: ^metaflac.Flac_Metadata, title: string) {

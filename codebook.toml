@@ -4,6 +4,7 @@ words = [
     "Cuesheet",
     "DISCNUMBER",
     "DISCTOTAL",
+    "ESC",
     "IMPORTDATE",
     "ORIGINALRELEASEDATE",
     "RELEASEDATE",
@@ -19,6 +20,7 @@ words = [
     "metaflac",
     "nvim",
     "omitempty",
+    "termios",
     "unmarshal",
     "unparsed",
 ]
