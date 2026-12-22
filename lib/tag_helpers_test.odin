@@ -189,3 +189,41 @@ t_cmp_track_ordering_behaves_correctly :: proc(t: ^testing.T) {
 	r5 := cmp_track_ordering(track1, track2)
 	testing.expect_value(t, r5, .Greater)
 }
+
+@(test)
+t_tags_credits_by_role_works_correctly :: proc(t: ^testing.T) {
+	defer free_all(context.temp_allocator)
+
+	track := metaflac.get_sample_small_metadata()
+	vc := metaflac.vorbis_comment(track)
+	tags_add_credit("Hank Roberts", "Cello", track)
+	tags_add_credit("John Zorn", "Saxophone", track)
+	tags_add_credit("Tim Berne", "Saxophone", track)
+
+	result, ok := tags_credits_by_role(vc, context.temp_allocator)
+	ensure(ok, "failed to extract credits")
+	testing.expect_value(t, len(result), 2)
+	testing.expect_value(t, len(result["Cello"]), 1)
+	testing.expect_value(t, result["Cello"][0], "Hank Roberts")
+	testing.expect_value(t, len(result["Saxophone"]), 2)
+	testing.expect(t, slice.contains(result["Saxophone"][:], "John Zorn"), "'Saxophone' Should contain 'John Zorn'")
+	testing.expect(t, slice.contains(result["Saxophone"][:], "Tim Berne"), "'Saxophone' Should contain 'Tim Berne'")
+}
+
+@(test)
+t_tags_credits_by_role_correctly_identifies_bad_format :: proc(t: ^testing.T) {
+	defer free_all(context.temp_allocator)
+	bad_credits := [?]string{" - Violin", "Violin", "Tim Berne - "}
+
+	for credit in bad_credits {
+		log.info("testing bad format credit:", credit)
+		track := metaflac.get_sample_small_metadata()
+		vc := metaflac.vorbis_comment(track)
+		tags_set_tag(TAG_PERSONNEL, credit, track)
+		orig_logger := context.logger
+		context.logger = log.nil_logger()
+		_, ok := tags_credits_by_role(vc, context.temp_allocator)
+		context.logger = orig_logger // just in case something fails
+		testing.expectf(t, !ok, "'%s' should cause bad format error", credit)
+	}
+}

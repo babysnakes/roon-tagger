@@ -84,7 +84,8 @@ run :: proc() -> ^errors.RT_Error {
 		flags.register_flag_checker(view_cmd_flag_checker)
 		opts: View_Options
 		flags.parse_or_exit(&opts, os.args, .Unix)
-		view_flac(opts.file) or_return
+		defer delete(opts.overflow)
+		view_run(opts) or_return
 	case .set_tags:
 		flags.register_type_setter(set_tags_command_type_setter)
 		opts: Set_Tags_Options

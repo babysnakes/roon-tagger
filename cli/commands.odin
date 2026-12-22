@@ -24,9 +24,11 @@ Main_Options :: struct {
 }
 
 View_Options :: struct {
-	command: string `args:"pos=0,required" usage:"view"`,
-	file:    string `args:"pos=1,required" usage:"Flac file to view"`,
-	verbose: bool `args:"short=v" usage:"Display memory leaks details"`,
+	command:   string `args:"pos=0,required" usage:"view"`,
+	verbose:   bool `args:"short=v" usage:"Display memory leaks details"`,
+	raw:       bool `args:"short=r" usage:"View raw data instead of formatted."`,
+	flac_info: bool `args:"short=f" usage:"View only the flac info (bps, sample rate, etc)."`,
+	overflow:  [dynamic]string `usage:"Tracks to view"`,
 }
 
 Set_Tags_Options :: struct {

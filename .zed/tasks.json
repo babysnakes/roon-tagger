@@ -93,6 +93,7 @@
       "$ZED_RELATIVE_DIR",
       "-collection:project=.",
       "-build-mode:test",
+      "-debug",
       "-define:ODIN_TEST_NAMES=$ZED_SYMBOL",
       "-out:bin/current-test.exe",
     ],

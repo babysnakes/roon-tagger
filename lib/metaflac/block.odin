@@ -93,6 +93,9 @@ stream_info :: proc(meta: ^Flac_Metadata) -> ^Stream_Info_Block {
 	return &meta.blocks[0].(Stream_Info_Block)
 }
 
+// A safe getter of `Vorbis_Comment_Block`. If one does not exist, it injects an
+// empty one to the metadata so writing to the returned vorbis comment handled
+// correctly.
 vorbis_comment :: proc(meta: ^Flac_Metadata) -> ^Vorbis_Comment_Block {
 	for &b in meta.blocks {
 		if vc, ok := &b.(Vorbis_Comment_Block); ok do return vc

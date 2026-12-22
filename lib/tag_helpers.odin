@@ -10,6 +10,7 @@ import "core:strings"
 import "errors"
 import "metaflac"
 
+TAG_ALBUM :: "ALBUM"
 TAG_ARTIST :: "ARTIST"
 TAG_ALBUM_ARTIST :: "ALBUMARTIST"
 TAG_COMPOSER :: "COMPOSER"
@@ -27,6 +28,8 @@ TAG_WORK :: "WORK"
 TAG_MOVEMENT :: "PART"
 TAG_SECTION :: "SECTION"
 
+CREDITS_SEPARATOR :: " - "
+
 split_multi_value :: proc(s: string, sep: string = ";", allocator: mem.Allocator) -> [dynamic]string {
 	result := make([dynamic]string, allocator)
 	s := s
@@ -40,7 +43,7 @@ split_multi_value :: proc(s: string, sep: string = ";", allocator: mem.Allocator
 // Adds a specific `PERSONNEL` credit from the supplied `person` / `credit` if not already exists.
 tags_add_credit :: proc(person, credit: string, meta: ^metaflac.Flac_Metadata) {
 	allocator := virtual.arena_allocator(&meta.arena)
-	credit_line, cl_err := strings.concatenate({person, " - ", credit}, allocator)
+	credit_line, cl_err := strings.concatenate({person, CREDITS_SEPARATOR, credit}, allocator)
 	if cl_err != .None do fmt.panicf("[Bug]: memory error: %v", cl_err)
 	vc := metaflac.vorbis_comment(meta)
 
@@ -59,7 +62,7 @@ tags_add_credit :: proc(person, credit: string, meta: ^metaflac.Flac_Metadata) {
 
 // Remove A SPECIFIC `PERSONNEL` credit from the supplied `person` / 'credit`, Errors if doesn't exist.
 tags_del_credit :: proc(person, credit: string, meta: ^metaflac.Flac_Metadata) -> ^errors.RT_Error {
-	credit_line, cl_err := strings.concatenate({person, " - ", credit})
+	credit_line, cl_err := strings.concatenate({person, CREDITS_SEPARATOR, credit})
 	if cl_err != .None do fmt.panicf("[Bug]: memory error: %v", cl_err)
 	defer delete(credit_line)
 	return tags_del_credit_raw(credit_line, meta)
@@ -167,4 +170,51 @@ extract_single_value :: proc(tag: string, vorbis: ^metaflac.Vorbis_Comment_Block
 	values := vorbis.comments[tag] or_return
 	if len(values) == 0 do return
 	return values[0], true
+}
+
+// Returns all tag values as a single string merged by the provided `sep`.
+tags_merge_multi_values :: proc(
+	tag: string,
+	vorbis: ^metaflac.Vorbis_Comment_Block,
+	sep := ", ",
+	allocator := context.allocator,
+) -> (
+	r: string,
+	ok: bool,
+) {
+	values := vorbis.comments[tag] or_return
+	result, err := strings.join(values[:], sep, allocator)
+	if err != nil do fmt.panicf("[Bug]: memory error: %v", err)
+	return result, true
+}
+
+// Converts the credits tag to a map with role (e.g. Vocals) as key. Returns
+// empty map if no credits exist.
+tags_credits_by_role :: proc(
+	vc: ^metaflac.Vorbis_Comment_Block,
+	allocator: mem.Allocator,
+) -> (
+	res: map[string][dynamic]string,
+	ok: bool,
+) {
+	res = make(map[string][dynamic]string, allocator)
+	raw_credits, c_ok := vc.comments[TAG_PERSONNEL]
+	if !c_ok do return res, false
+
+	for credit in raw_credits {
+		idx := strings.index(credit, CREDITS_SEPARATOR)
+		if idx < 1 || len(credit) < idx + len(CREDITS_SEPARATOR) {
+			log.error("Bad credit format:", credit)
+			return res, false
+		}
+
+		person := credit[:idx]
+		role := credit[idx + len(CREDITS_SEPARATOR):]
+		_, vals, new, err := map_entry(&res, role)
+		if err != .None do fmt.panicf("[Bug]: memory error: %v", err)
+		if new do vals^ = make([dynamic]string, allocator)
+		append(vals, person)
+	}
+
+	return res, true
 }

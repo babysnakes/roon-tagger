@@ -13,6 +13,8 @@ RESET :: ansi.CSI + ansi.RESET + ansi.SGR
 CLEAR_LINE :: ansi.CSI + "2" + ansi.EL
 HIDE_CURSOR :: ansi.CSI + ansi.DECTCEM_HIDE
 SHOW_CURSOR :: ansi.CSI + ansi.DECTCEM_SHOW
+BOLD_ON :: ansi.CSI + ansi.BOLD + ansi.SGR
+BOLD_OFF :: ansi.CSI + ansi.NO_BOLD_FAINT + ansi.SGR
 
 Key :: enum {
 	None,
@@ -118,6 +120,27 @@ select_option :: proc(options: []string, initial_selected := 0) -> (index: int, 
 		fmt.printf(ansi.CSI + "%d" + ansi.CUU, len(options))
 		draw_options(options, selected)
 	}
+}
+
+// Prints the provided string but truncate it to specified size.
+//
+// Note: this function does not handle correctly non-printing characters (e.g.
+// ansi escape codes). You can supply optional length of text without these
+// characters.
+print_truncated :: proc(text: string, max: int, text_length: Maybe(int) = nil) {
+	tl, ok := text_length.?
+	if !ok do tl = len(text)
+	if max >= tl {
+		fmt.print(text)
+	} else {
+		fmt.print(text[:max - 3])
+		fmt.print("...")
+	}
+}
+
+// Wraps the provided text with escape characters to be printed as bold in terminal.
+bold :: proc(text: string, allocator := context.allocator) -> string {
+	return fmt.aprintf(BOLD_ON + "%s" + BOLD_OFF, text, allocator = allocator)
 }
 
 // Get the byte index for roon `n` - for multi-bytes characters.
