@@ -1,5 +1,6 @@
 package cli
 
+import "core:flags"
 import "core:fmt"
 import "core:log"
 import "core:mem"
@@ -7,7 +8,6 @@ import "core:os"
 import "core:slice"
 import "core:sys/windows"
 import "core:terminal/ansi"
-import flags "project:ext/pflags"
 import "project:lib/errors"
 
 LOG_FILE :: "roon-tagger.log"

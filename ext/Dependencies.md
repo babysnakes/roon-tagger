@@ -9,8 +9,4 @@ import "project:ext/<name>"
 
 ### Dependencies
 
-- [pflags][] - Because of the short/long arguments support. Hopefully this will be merged into Odin
-  (since dev-2026-12, the code contains warnings, so I vendored the important files and fixed the
-  warnings).
-
-[pflags]: https://github.com/prnvbn/pflags
+Currently there are no external dependencies :)
