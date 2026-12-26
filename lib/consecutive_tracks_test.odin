@@ -27,6 +27,7 @@ t_to_consecutive_tracks_behaves_correctly :: proc(t: ^testing.T) {
 
 	consecutive: []^metaflac.Flac_Metadata = {track1, track2, track3, track4}
 	non_consecutive1: []^metaflac.Flac_Metadata = {track1, track2, track3, track5}
+	unordered: []^metaflac.Flac_Metadata = {track1, track3, track4, track2}
 	expected: Consecutive_Tracks = {track1, track2, track3, track4}
 
 	res1, ok1 := to_consecutive_tracks(consecutive, context.temp_allocator)
@@ -34,8 +35,9 @@ t_to_consecutive_tracks_behaves_correctly :: proc(t: ^testing.T) {
 	testing.expect(t, slice.equal(res1, expected))
 	_, ok2 := to_consecutive_tracks(non_consecutive1, context.temp_allocator)
 	testing.expect_value(t, ok2, false)
-	_, ok3 := to_consecutive_tracks(non_consecutive1, context.temp_allocator)
-	testing.expect_value(t, ok3, false)
+	res3, ok3 := to_consecutive_tracks(unordered, context.temp_allocator)
+	testing.expect(t, ok3, "should be consecutive after ordering")
+	testing.expect(t, slice.equal(res3, expected), "should match expected after ordering")
 }
 
 set_ordering_for_track :: proc(track_num, total_track, disc: int, track: ^metaflac.Flac_Metadata) {

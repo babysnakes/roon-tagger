@@ -12,7 +12,7 @@ to_consecutive_tracks :: proc(files: []^metaflac.Flac_Metadata, allocator := con
 
 	for cur, idx in result {
 		if idx + 1 < len(files) {
-			next := files[idx + 1]
+			next := result[idx + 1]
 			validate_consecutive_track(cur, next) or_return
 		}
 	}
