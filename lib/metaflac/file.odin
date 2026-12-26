@@ -104,7 +104,15 @@ save_metadata :: proc(meta: ^Flac_Metadata) -> Metaflac_Error {
 		ensure(written == len(blocks), "BUG: mismatch number of bytes written to Flac file")
 	} else {
 		tmp_path := strings.concatenate({meta.path, ".tmp"})
-		defer delete(tmp_path)
+		defer {
+			if os.exists(tmp_path) {
+				rm_err := remove_with_retry(tmp_path)
+				if rm_err != nil {
+					fmt.eprintfln("Error removing temp file: %v", rm_err)
+				}
+			}
+			delete(tmp_path)
+		}
 		cur_flac := os.open(meta.path, os.O_RDONLY) or_return
 		cur_stream := os.to_stream(cur_flac)
 		new_flac := os.create(tmp_path) or_return
@@ -128,13 +136,7 @@ save_metadata :: proc(meta: ^Flac_Metadata) -> Metaflac_Error {
 			}
 		}
 
-		defer if os.exists(tmp_path) {
-			rm_err := remove_with_retry(tmp_path)
-			if rm_err != nil {
-				fmt.eprintfln("Error removing temp file: %v", rm_err)
-			}
-		}
-		// TODO We must better handle the error here, the user must be notified about this error (e.g. in case of read-only file)
+		// TODO (haim) We must better handle the error here, the user must be notified about this error (e.g. in case of read-only file)
 		rename_with_retry(tmp_path, meta.path) or_return
 		return nil
 	}
