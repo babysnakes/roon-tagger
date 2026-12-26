@@ -18,6 +18,8 @@ TITLES_FILE_NAME :: "titles.tmp"
 
 @(private)
 edit_titles_run :: proc(opts: Edit_Titles_Options) -> ^errors.RT_Error {
+	validate_overflow(opts.overflow) or_return
+
 	editor_defined := len(opts.editor) > 0
 	requested_editor: []string
 	if editor_defined do requested_editor = extract_editor(opts.editor)
@@ -26,10 +28,6 @@ edit_titles_run :: proc(opts: Edit_Titles_Options) -> ^errors.RT_Error {
 	buf_titles: [MAX_FILES]string
 
 
-	if files_count == 0 {
-		log.error("At least one file should be specified")
-		return errors.new_error("at least one file should be specified")
-	}
 	if opts.wait && editor_defined {
 		return errors.new_error("--editor and --wait are mutually exclusive")
 	}

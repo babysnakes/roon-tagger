@@ -8,9 +8,7 @@ import "project:lib/dates"
 import "project:lib/metaflac"
 
 set_tags_run :: proc(opts: Set_Tags_Options) -> ^errors.RT_Error {
-	if len(opts.overflow) == 0 {
-		return errors.new_error("at least one file should be specified")
-	}
+	validate_overflow(opts.overflow) or_return
 
 	for path in opts.overflow {
 		meta, err := metaflac.load_metadata_from_file(path)

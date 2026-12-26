@@ -13,9 +13,7 @@ import "project:lib/errors"
 import "project:lib/metaflac"
 
 view_run :: proc(opts: View_Options) -> ^errors.RT_Error {
-	if len(opts.overflow) == 0 {
-		return errors.new_error("at least one file should be provided")
-	}
+	validate_overflow(opts.overflow) or_return
 
 	width, _, t_ok := terminal.get_terminal_size()
 	if !t_ok do width = 80

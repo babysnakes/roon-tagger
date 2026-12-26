@@ -143,6 +143,30 @@ bold :: proc(text: string, allocator := context.allocator) -> string {
 	return fmt.aprintf(BOLD_ON + "%s" + BOLD_OFF, text, allocator = allocator)
 }
 
+// Prints the provided paragraph treating white spaces (including single newline)
+// as single space. For actual newline enter `\n\n`.
+print_paragraphs :: proc(text: string) {
+	newline_sep := "\n\n"
+	rest := text
+
+	for par in strings.split_iterator(&rest, newline_sep) {
+		// if len(strings.trim_space(par)) == 0 do continue // in case of extra newlines
+		// Note: this assumes print_wrapped does not add spaces by default!
+		print_wrapped(par, "")
+	}
+}
+
+// Construct a bold prefix with bold text and wrapping spaces (to fill out width).
+indented_bold_prefix :: proc(s: string, gap_before, width: int, allocator := context.temp_allocator) -> string {
+	gap_after := width - (len(s) + gap_before)
+	gap_after = max(gap_after, 0)
+	s_before, err1 := strings.repeat(" ", gap_before, allocator)
+	if err1 != nil do fmt.panicf("[Bug]: memory error: %v", err1)
+	s_after, err2 := strings.repeat(" ", gap_after, allocator)
+	if err2 != .None do fmt.panicf("[Bug]: memory error: %v", err2)
+	return fmt.aprint(s_before, bold(s, allocator), s_after, sep = "", allocator = allocator)
+}
+
 // Get the byte index for roon `n` - for multi-bytes characters.
 @(private = "file")
 byte_offset_of_rune :: proc(s: string, n: int) -> int {

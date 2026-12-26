@@ -9,9 +9,7 @@ import "project:lib/errors"
 import "project:lib/metaflac"
 
 credits_run :: proc(opts: Credits_Options) -> ^errors.RT_Error {
-	if len(opts.overflow) == 0 {
-		return errors.new_error("at least one file should be provided")
-	}
+	validate_overflow(opts.overflow) or_return
 
 	additions: int
 	deletions: int

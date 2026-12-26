@@ -11,12 +11,8 @@ import "project:lib/metaflac"
 import "term"
 
 extract_works_run :: proc(opts: Extract_Works_Options) -> ^errors.RT_Error {
+	validate_overflow(opts.overflow) or_return
 	tracks_count := len(opts.overflow)
-
-	if tracks_count == 0 {
-		log.error("At least one file should be specified")
-		return errors.new_error("at least one file should be specified")
-	}
 
 	arena: vmem.Arena
 	arena_err := vmem.arena_init_growing(&arena)
