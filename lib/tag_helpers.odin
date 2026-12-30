@@ -199,7 +199,7 @@ tags_credits_by_role :: proc(
 ) {
 	res = make(map[string][dynamic]string, allocator)
 	raw_credits, c_ok := vc.comments[TAG_PERSONNEL]
-	if !c_ok do return res, false
+	if !c_ok do return res, true
 
 	for credit in raw_credits {
 		idx := strings.index(credit, CREDITS_SEPARATOR)

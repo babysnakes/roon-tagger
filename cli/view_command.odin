@@ -115,8 +115,8 @@ pretty_print :: proc(meta: ^metaflac.Flac_Metadata, width: int, allocator: mem.A
 				term.print_wrapped(v, vs_prefix)
 			}
 		}
+		fmt.println()
 	}
-	fmt.println()
 }
 
 @(private = "file")
