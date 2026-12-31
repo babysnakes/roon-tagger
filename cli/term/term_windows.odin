@@ -8,6 +8,11 @@ original_in_mode: win.DWORD
 @(private = "file")
 original_out_mode: win.DWORD
 
+// Fixes displaying UTF-8 characters in console on windows.
+windows_display_utf8_correctly :: proc() {
+	win.SetConsoleOutputCP(.UTF8)
+}
+
 // Reads keys one at a time as VT sequences (so arrows arrive as ESC [ A)
 // and lets the console interpret the ANSI escape codes we print.
 @(private)

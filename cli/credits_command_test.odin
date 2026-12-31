@@ -29,7 +29,7 @@ t_credits_cmd_requires_files_parameter :: proc(t: ^testing.T) {
 
 	context.logger = orig_logger
 	testing.expect(t, res_err != nil, "should return error but got nil")
-	testing.expect(t, strings.contains(res_err.error, "at least one"), "error text doesn't match")
+	testing.expectf(t, strings.contains(res_err.error, "missing required files"), "error text doesn't match: %s", res_err.error)
 }
 
 @(test)

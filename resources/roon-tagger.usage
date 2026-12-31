@@ -1,0 +1,69 @@
+roon-tagger [<global-options>...];
+roon-tagger <view-cmd> [<global-options>...] <view-syntax>;
+roon-tagger <set-tags-cmd> [<global-options>...] <set-tags-syntax>;
+roon-tagger <edit-titles-cmd> [<global-options>...] <edit-titles-syntax>;
+roon-tagger <config-cmd> [<global-options>...] <config-syntax>;
+roon-tagger <credits-cmd> [<global-options>...] <credits-syntax>;
+roon-tagger <extract-works-cmd> [<global-options>...] <extract-works-syntax>;
+
+<view-cmd>          = view "show flac's metadata";
+<edit-titles-cmd>   = edit-titles "edit titles of provided tracks in a text file";
+<set-tags-cmd>      = set-tags "set the value of specific tags";
+<config-cmd>        = config "configure roon-tagger";
+<credits-cmd>       = credits "add / remove credits";
+<extract-works-cmd> = extract-works "try to identify work/movements/sections within the provided tracks";
+
+<view-syntax>              = [<view-options>...] <TRACK>...;
+<set-tags-syntax>          = [<set-tags-options>...] <TRACK>...;
+<edit-titles-syntax>       = [<edit-titles-options>...] <TRACK>...;
+<config-syntax>            = [<config-options>...];
+<credits-syntax>           = [<credits-options>...] <TRACK>...;
+<extract-works-syntax>     = [<extract-works-options>...] <TRACK>...;
+
+<global-options>
+    = (--help || -h)                       "show help"
+    | (--verbose || -v)                    "create log files with diagnostics"
+    | (--debug || -d)                      "increase diagnostics level (implies with -v)"
+    ;
+
+<view-options>
+    = (--raw || -r)                        "display raw tags and basic info"
+    | (--flac-info || -f)                  "display flac sample rate and bps"
+    ;
+
+<set-tags-options>
+    = (--title <TEXT>)                     "set the title of the track"
+    | (--import-date <DATE> || -I <DATE>)  "import date (format: 'yyyy-mm-dd' or 'today')"
+    | (--release-date <DATE> || -R <DATE>) "release date (format: 'yyyy-mm-dd' or 'today')"
+    | --year                               "year of release"
+    | (--composer <TEXT>)                  "add composer tag and credit, Separate multiple values by comma"
+    | (--conductor <TEXT>)                 "add conductor tag and credit, Separate multiple values by comma"
+    ;
+
+<edit-titles-options>
+= (--editor <EDITOR> || -e <EDITOR>)       "use specified editor"
+| (--wait || -w)                           "invoke editor externally and wait for ENTER to continue"
+;
+
+<config-options>
+    = (--editor <EDITOR>)                  "comma separated list of command + options"
+    | (--no-editor || -E)                  "delete saved editor"
+    | --show                               "display configuration"
+    ;
+
+<credits-options>
+    = (--add <TEXT>)                       "add credit in the form of \"person:role1,role2\""
+    | (--del <TEXT>)                       "add credit in the form of \"person:role1,role2\""
+    | (--del-raw <TEXT>)                   "Delete an exact credit entry"
+    | --skip-validation                    "don't validate credits against Roon's supported roles"
+    ;
+
+<extract-works-options>
+    = (--section || -s)                    "indicate that the works contains section and not only movement"
+    | (--add-roman-numerals | -R)          "prefix all movements with the corresponding roman numeral"
+    ;
+
+<EDITOR> = <_>;
+<TRACK> = <_>;
+<TEXT> = <_>;
+<DATE> = <_>;

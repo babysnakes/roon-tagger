@@ -33,7 +33,7 @@ Set_Tags_Options :: struct {
 	command:      string `args:"pos=0,required,hidden"`,
 	title:        string `usage:"The title of the song"`,
 	import_date:  Maybe(dates.Date_Tag) `args:"short=I" usage:"Import date (format: 'yyyy-mm-dd' or 'today')"`,
-	release_date: Maybe(dates.Date_Tag) `args:"short=R" usage:"Import date (format: 'yyyy-mm-dd' or 'today')"`,
+	release_date: Maybe(dates.Date_Tag) `args:"short=R" usage:"Release date (format: 'yyyy-mm-dd' or 'today')"`,
 	year:         int `usage:"Year of release"`,
 	composer:     string `usage:"Add composer tag and credit, Separate multiple values by comma"`,
 	conductor:    string `usage:"Add conductor tag and credit, Separate multiple values by comma"`,

@@ -1,25 +1,18 @@
 package cli
 
+import "project:cli/term"
 import "core:fmt"
 import "core:log"
-import "core:mem"
 import "core:os"
 import "core:slice"
 import "core:strings"
-import "core:sys/windows"
 import "core:terminal/ansi"
 import "core:testing"
 import "project:lib/errors"
 
-_ :: mem // To prevent -vet to complain about importing mem on non-debug builds
-
 LOG_FILE :: "roon-tagger.log"
 
 main :: proc() {
-	// TODO (haim) - tasks for changing subcommand system:
-	// - Convert all overLow fields to `files`, make it required, and add
-	//   validation fn to make sure all files exist.
-
 	command_idx, help_requested, invalid_flag := parse_main_args()
 
 	if help_requested {main_help(); return}
@@ -38,28 +31,8 @@ main :: proc() {
 	verbosity := extract_verbosity_level(cmd_opts)
 	verbose := verbosity > 0
 
-	// track memory error,
-	when ODIN_DEBUG {
-		track: mem.Tracking_Allocator
-		mem.tracking_allocator_init(&track, context.allocator)
-		context.allocator = mem.tracking_allocator(&track)
-
-		defer {
-			if len(track.allocation_map) > 0 {
-				total: u32
-				for _, entry in track.allocation_map {
-					total += u32(entry.size)
-				}
-
-				if !verbose do fmt.printfln("\n\n Memory leaks of %d bytes exists! Run with -v for details", total)
-				if verbose do fmt.eprintfln("\n\nSee memory leaks below (total: %d bytes):", total)
-				for _, entry in track.allocation_map {
-					if verbose do fmt.eprintf("%v leaked %v bytes\n", entry.location, entry.size)
-				}
-			}
-			mem.tracking_allocator_destroy(&track)
-		}
-	}
+	// track memory errors,
+	when ODIN_DEBUG do context.allocator = track_memory(verbose)
 
 	// Logging
 	logger := log.nil_logger()
@@ -78,7 +51,7 @@ main :: proc() {
 	context.logger = logger
 
 	// Display UTF-8 characters correctly in the console
-	when ODIN_OS == .Windows {windows.SetConsoleOutputCP(.UTF8)}
+	when ODIN_OS == .Windows do term.windows_display_utf8_correctly()
 
 	r_err := run(&cmd_opts)
 	if r_err != nil {report_error(r_err); os.exit(1)}

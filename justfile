@@ -42,3 +42,9 @@ file-metrics:
 [working-directory("resources")]
 roles input="roles.json":
     dotnet fsi extract-roles.fsx {{ input }} roles.txt
+
+[doc("Generate completion scripts")]
+[working-directory("resources")]
+completions:
+    complgen --pwsh completions/roon-tagger.ps1 roon-tagger.usage
+    complgen --zsh completions/_roon-tagger roon-tagger.usage

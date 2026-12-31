@@ -4,6 +4,8 @@
 !*/
 !*.*
 !ext/*
+!resources/completions/*
+!justfile
 
 # temporary working files
 resources/*.json
