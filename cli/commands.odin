@@ -20,7 +20,7 @@ SubCommand_Opts :: union #no_nil {
 
 View_Options :: struct {
 	verbose:   bool `args:"short=v" usage:"Create roon-tagger.log file in the current directory with diagnostics."`,
-	debug:     bool `args:"short=d" usage:Together with verbose increases log verbosity."`,
+	debug:     bool `args:"short=d" usage:"Increase logging to debug level, implies verbose."`,
 	command:   string `args:"pos=0,required,hidden"`,
 	raw:       bool `args:"short=r" usage:"View raw data instead of formatted."`,
 	flac_info: bool `args:"short=f" usage:"View only the flac info (bps, sample rate, etc)."`,
@@ -29,7 +29,7 @@ View_Options :: struct {
 
 Set_Tags_Options :: struct {
 	verbose:      bool `args:"short=v" usage:"Create roon-tagger.log file in the current directory with diagnostics."`,
-	debug:        bool `args:"short=d" usage:Together with verbose increases log verbosity."`,
+	debug:        bool `args:"short=d" usage:"Increase logging to debug level, implies verbose."`,
 	command:      string `args:"pos=0,required,hidden"`,
 	title:        string `usage:"The title of the song"`,
 	import_date:  Maybe(dates.Date_Tag) `args:"short=I" usage:"Import date (format: 'yyyy-mm-dd' or 'today')"`,
@@ -42,7 +42,7 @@ Set_Tags_Options :: struct {
 
 Edit_Titles_Options :: struct {
 	verbose:  bool `args:"short=v" usage:"Create roon-tagger.log file in the current directory with diagnostics."`,
-	debug:    bool `args:"short=d" usage:Together with verbose increases log verbosity."`,
+	debug:    bool `args:"short=d" usage:"Increase logging to debug level, implies verbose."`,
 	command:  string `args:"pos=0,required,hidden"`,
 	wait:     bool `args:"short=w" usage:"Invoke editor externally, Wait for ENTER to parse new titles"`,
 	editor:   string `usage:"Use specified editor to edit titles - command arguments should be separated by commas"`,
@@ -51,7 +51,7 @@ Edit_Titles_Options :: struct {
 
 Config_Options :: struct {
 	verbose:   bool `args:"short=v" usage:"Create roon-tagger.log file in the current directory with diagnostics."`,
-	debug:     bool `args:"short=d" usage:Together with verbose increases log verbosity."`,
+	debug:     bool `args:"short=d" usage:"Increase logging to debug level, implies verbose."`,
 	command:   string `args:"pos=0,required,hidden"`,
 	editor:    string `usage:"Comma separated list of command + options (e.g., \"code,-w,-n\"), should accept file as last argument"`,
 	no_editor: bool `args:"short=E" usage:"Delete saved editor"`,
@@ -60,7 +60,7 @@ Config_Options :: struct {
 
 Credits_Options :: struct {
 	verbose:         bool `args:"short=v" usage:"Create roon-tagger.log file in the current directory with diagnostics."`,
-	debug:           bool `args:"short=d" usage:Together with verbose increases log verbosity."`,
+	debug:           bool `args:"short=d" usage:"Increase logging to debug level, implies verbose."`,
 	command:         string `args:"pos=0,required,hidden"`,
 	add:             [dynamic]string `usage:"Add credit in the form of \"person:role1,role2\", multiple occurrences allowed."`,
 	del:             [dynamic]string `usage:"Delete credit(s) in the form of \"person:role1,role2\", multiple occurrences allowed."`,
@@ -71,7 +71,7 @@ Credits_Options :: struct {
 
 Extract_Works_Options :: struct {
 	verbose:            bool `args:"short=v" usage:"Create roon-tagger.log file in the current directory with diagnostics."`,
-	debug:              bool `args:"short=d" usage:Together with verbose increases log verbosity."`,
+	debug:              bool `args:"short=d" usage:"Increase logging to debug level, implies verbose."`,
 	command:            string `args:"pos=0,required,hidden"`,
 	section:            bool `args:"short=s" usage:"Indicate that the works contains section and not only movement."`,
 	add_roman_numerals: bool `args:"short=R" usage:"Prefix all movements with the corresponding roman numeral (e.g. "Prelude" will become "I. Prelude").`,
@@ -104,7 +104,6 @@ parse_subcommand :: proc(idx: int, args := os.args) -> (cmd_opts: SubCommand_Opt
 
 // Returns the verbosity level of every option of subcommand.
 extract_verbosity_level :: proc(opts: SubCommand_Opts) -> int {
-	result: int
 	verbose: bool
 	debug: bool
 
@@ -129,11 +128,9 @@ extract_verbosity_level :: proc(opts: SubCommand_Opts) -> int {
 		debug = opt.debug
 	}
 
-	if verbose {
-		result = 1
-		if debug do result += 1
-	}
-	return result
+	if debug do return 2
+	if verbose do return 1
+	return 0
 }
 
 validate_overflow :: proc(files: [dynamic]string) -> ^errors.RT_Error {
