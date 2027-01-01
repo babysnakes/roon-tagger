@@ -99,9 +99,7 @@ pretty_print :: proc(meta: ^metaflac.Flac_Metadata, width: int, allocator: mem.A
 	}
 
 	for pair in to_print {
-		spaces, sp_err := strings.repeat(" ", indent - (len(pair[0]) + 1), allocator)
-		if sp_err != .None do fmt.panicf("[Bug]: memory error: %v", sp_err)
-		prefix := fmt.aprintf(" %s%s", term.bold(pair[0], allocator), spaces, allocator = allocator)
+		prefix := term.indented_bold_prefix(pair[0], 1, indent)
 		term.print_wrapped(pair[1], prefix, prefix_width = indent)
 	}
 	fmt.println()
